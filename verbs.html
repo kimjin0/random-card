@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>중학 필수 동사</title>
+  <style>
+    :root {
+      --bg: #0f1218; --surface: #171c26; --surface2: #1c2536; --border: #2a3344;
+      --text: #e8ecf4; --muted: #8b95a8; --accent: #6c9eff; --success: #5ecf8a;
+      --warn: #ffc86b; --warn-bg: #3a3020; --danger: #ff7b7b; --danger-bg: #3d1f23;
+      --success-bg: #1d3a2a; --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; min-height: 100dvh; font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.55; }
+    .wrap { max-width: 680px; margin: 0 auto; padding: 1.25rem 1rem 6rem; }
+    h1 { font-size: 1.2rem; margin: 0 0 .5rem; }
+    .muted { color: var(--muted); } .small { font-size: .85rem; } .tip { font-size: .85rem; color: var(--muted); }
+    .err { color: var(--danger); font-size: .9rem; }
+    button, select, input[type="text"] { background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: .45rem .8rem; font: inherit; font-size: .9rem; }
+    button { cursor: pointer; } button:hover:not(:disabled) { border-color: var(--accent); }
+    button:disabled { opacity: .55; cursor: default; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #0b1020; font-weight: 600; }
+    button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+    button.saved { color: var(--warn); }
+    .row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+    .row.between { justify-content: space-between; }
+    .stack { display: grid; gap: .5rem; }
+    .mt { margin-top: .8rem; }
+
+    .page-nav { display: flex; gap: .4rem; margin: 0 0 1rem; }
+    .page-nav a { flex: 1; text-align: center; text-decoration: none; padding: .5rem .3rem; border-radius: 10px; font-size: .85rem;
+      color: #8b95a8; background: #171c26; border: 1px solid #2a3344; }
+    .page-nav a.on { color: #0b1020; background: #6c9eff; border-color: #6c9eff; font-weight: 600; }
+
+    /* 상단 통계 */
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: .8rem; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: .5rem .7rem; font-size: .82rem; color: var(--muted); }
+    .stat b { color: var(--text); font-size: 1rem; }
+    .progress { height: 5px; border-radius: 99px; background: var(--surface2); overflow: hidden; margin-top: .35rem; }
+    .progress span { display: block; height: 100%; background: var(--success); transition: width .3s; }
+    .progress.today span { background: var(--accent); }
+
+    .filters { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: .4rem; align-items: center; }
+    .filters select { width: 100%; padding: .4rem .5rem; }
+
+    .tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .3rem; margin: .9rem 0 .8rem; }
+    .tabs button { padding: .4rem .1rem; font-size: .74rem; line-height: 1.25; display: grid; gap: 1px; }
+    .tabs button b { font-size: 1rem; font-weight: 400; }
+    .tabs button.cur { border-color: var(--accent); background: var(--surface2); color: var(--accent); }
+
+    .chip { display: inline-block; font-size: .72rem; padding: 0 .45rem; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); margin-right: .3rem; }
+    .chip.g1 { color: var(--success); border-color: #2b5a3d; } .chip.g2 { color: var(--warn); border-color: #5a4a2b; } .chip.g3 { color: var(--danger); border-color: #5a2b2b; }
+    .chip.irr { color: #d9cbff; border-color: #4a3d7a; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; }
+    .flash { min-height: 240px; display: grid; align-content: center; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .big { font-size: 2.2rem; font-weight: 700; line-height: 1.25; }
+    .big.ko { font-size: 1.45rem; }
+    .meaning { font-size: 1.15rem; color: var(--success); margin: .3rem 0 .5rem; }
+    .forms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; margin: .6rem 0; }
+    .forms div { background: var(--surface2); border-radius: 10px; padding: .4rem .25rem; display: grid; gap: 1px; text-align: center; }
+    .forms .lab { font-size: .68rem; color: var(--muted); }
+    .forms b { font-size: .92rem; word-break: break-word; } .forms b.irr { color: var(--warn); }
+    .ex { font-size: 1.02rem; margin-top: .5rem; cursor: pointer; line-height: 1.6; }
+    .ko { color: var(--muted); font-size: .9rem; }
+    .sentence { font-size: 1.2rem; line-height: 1.8; }
+    .blank { display: inline-block; min-width: 4.5rem; border-bottom: 2px solid var(--accent); color: var(--accent); text-align: center; font-weight: 700; }
+    .blank.good { color: var(--success); border-color: var(--success); } .blank.bad { color: var(--danger); border-color: var(--danger); }
+
+    .grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: .8rem; }
+    .grades button { padding: .65rem .3rem; font-size: 1rem; display: grid; gap: 0; }
+    .grades button small { font-size: .7rem; color: var(--muted); }
+    .grades .ok { color: var(--success); } .grades .mid { color: var(--warn); } .grades .no { color: var(--danger); }
+
+    .opts { display: grid; gap: .5rem; margin-top: .8rem; }
+    .opts button { text-align: left; padding: .7rem .9rem; font-size: 1rem; }
+    .opts button .n { color: var(--muted); font-size: .8rem; margin-right: .5rem; }
+    .opts button.right { border-color: var(--success); background: var(--success-bg); color: var(--success); opacity: 1; }
+    .opts button.wrong { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); opacity: 1; }
+    .streak { color: var(--warn); font-weight: 700; }
+    .fb { font-weight: 600; } .fb.good { color: var(--success); } .fb.bad { color: var(--danger); }
+    .hint { background: var(--surface2); border-radius: 10px; padding: .7rem .8rem; margin-top: .7rem; }
+
+    .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .6rem; }
+    .inputs label { display: grid; gap: .2rem; font-size: .8rem; color: var(--muted); }
+    input[type="text"] { width: 100%; font-size: 1.05rem; }
+    input.good { border-color: var(--success); color: var(--success); } input.bad { border-color: var(--danger); color: var(--danger); }
+
+    .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+    .slot { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: .8rem .4rem; text-align: center; display: grid; gap: .15rem; align-content: start; }
+    .slot .lab { font-size: .72rem; color: var(--muted); } .slot b { font-size: 1.15rem; }
+
+    .vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .05rem .6rem; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+    .vrow .v { font-weight: 700; } .vrow .f { font-size: .8rem; color: var(--warn); font-weight: 400; margin-left: .4rem; }
+    .vrow .m { color: var(--success); font-size: .9rem; }
+    .vrow .acts { grid-row: 1 / span 3; grid-column: 2; display: flex; gap: .1rem; align-items: center; }
+    .vrow .acts button { padding: .3rem .45rem; }
+    .dots { font-size: .6rem; letter-spacing: 1px; color: var(--accent); vertical-align: middle; }
+    .vrow .exr { grid-column: 1 / -1; font-size: .9rem; color: var(--muted); border-top: 1px dashed var(--border); margin-top: .3rem; padding-top: .3rem; }
+    .keys { font-size: .78rem; color: var(--muted); margin-top: .6rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="page-nav">
+      <a href="index.html">🃏 랜덤 카드</a>
+      <a href="speack.html">📖 영어 읽기</a>
+      <a href="study.html">🧠 한 문장 공부</a>
+      <a href="verbs.html" class="on" aria-current="page">🔤 필수 동사</a>
+    </nav>
+    <h1>중학 필수 동사 <span id="total" class="muted">354</span></h1>
+
+    <div class="stats">
+      <div class="stat">외운 동사 <b id="stMastered">0</b> · 본 동사 <b id="stSeen">0</b><div class="progress"><span id="barMastered"></span></div></div>
+      <div class="stat">오늘 <b id="stToday">0</b> / 20<div class="progress today"><span id="barToday"></span></div></div>
+    </div>
+
+    <div class="filters">
+      <select id="fGrade"><option value="0">전체 학년</option><option value="1">중1 기초</option><option value="2">중2 발전</option><option value="3">중3 심화</option></select>
+      <select id="fKind"><option value="all">규칙+불규칙</option><option value="irr">불규칙만</option><option value="reg">규칙만</option></select>
+      <select id="fPool"><option value="all">전체</option><option value="new">아직 안 외운 것</option><option value="wrong">틀린 것</option><option value="bm">책갈피 ★</option></select>
+      <span id="poolCount" class="small muted"></span>
+    </div>
+
+    <div class="tabs">
+      <button data-mode="card"><b>🃏</b>카드</button>
+      <button data-mode="quiz"><b>✅</b>뜻 고르기</button>
+      <button data-mode="forms"><b>🔁</b>변화형</button>
+      <button data-mode="cloze"><b>✏️</b>빈칸</button>
+      <button data-mode="spin"><b>🎲</b>룰렛</button>
+      <button data-mode="list"><b>📋</b>목록</button>
+    </div>
+
+    <section id="panel"><p class="tip">불러오는 중…</p></section>
+    <p class="keys" id="keys"></p>
+  </div>
+
+<script>
+  const DATA_URL = "data/middle-verbs.json";
+  const LS = { prog: "middle-verbs-progress", daily: "middle-verbs-daily", set: "middle-verbs-settings" };
+  const DAY = 86400000, INTERVALS = [0, 1, 3, 7, 14, 30], DAILY_GOAL = 20, MASTER_LV = 3;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $all = (s, el = document) => [...el.querySelectorAll(s)];
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
+  };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const alts = (s) => s.split("/").map((x) => x.trim().toLowerCase());
+  const matchAlt = (truth, ans) => alts(truth).includes(ans.trim().toLowerCase());
+
+  let verbs = [];
+  let prog = store.get(LS.prog, {});
+  let settings = Object.assign({ grade: 0, kind: "all", pool: "all", mode: "card", cardFront: "en", quizDir: "mix" }, store.get(LS.set, {}));
+  const saveSet = () => store.set(LS.set, settings);
+
+  // ---------- 진행 ----------
+  function P(id) { return prog[id] || (prog[id] = { lv: 0, due: 0, ok: 0, ng: 0, wrong: false, bm: false, seen: 0 }); }
+  const lvOf = (v) => (prog[v.id] && prog[v.id].lv) || 0;
+  const seenOf = (v) => !!(prog[v.id] && prog[v.id].seen);
+  function grade(v, r) {
+    const p = P(v.id), now = Date.now();
+    p.seen++; p.last = now;
+    if (r === "ok") { p.lv = Math.min(p.lv + 1, 5); p.ok++; p.wrong = false; }
+    else if (r === "no") { p.lv = 0; p.ng++; p.wrong = true; }
+    const days = r === "ok" ? INTERVALS[p.lv] : r === "mid" ? Math.max(1, INTERVALS[p.lv] / 2) : 0;
+    p.due = now + days * DAY;
+    store.set(LS.prog, prog);
+    const d = daily(); d.n++; store.set(LS.daily, d);
+    renderStats();
+  }
+  function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+  function daily() { const d = store.get(LS.daily, {}); return d.date === today() ? d : { date: today(), n: 0 }; }
+
+  // ---------- 범위 ----------
+  function pool() {
+    return verbs.filter((v) => (!settings.grade || v.grade === settings.grade)
+      && (settings.kind === "all" || (settings.kind === "irr") === v.irregular)
+      && poolOk(v));
+  }
+  function poolOk(v) {
+    const p = prog[v.id];
+    switch (settings.pool) {
+      case "new": return !p || p.lv < MASTER_LV;
+      case "wrong": return !!(p && p.wrong);
+      case "bm": return !!(p && p.bm);
+      default: return true;
+    }
+  }
+  let lastId = null;
+  function pick(list) {
+    if (!list.length) return null;
+    const now = Date.now();
+    const L = list.length > 1 ? list.filter((v) => v.id !== lastId) : list;
+    const due = L.filter((v) => seenOf(v) && prog[v.id].due <= now);
+    const fresh = L.filter((v) => !seenOf(v));
+    let g = due.length && fresh.length ? (Math.random() < 0.6 ? due : fresh) : due.length ? due : fresh.length ? fresh : L;
+    const min = Math.min(...g.map(lvOf));
+    g = g.filter((v) => lvOf(v) <= min + 1);
+    const v = rnd(g); lastId = v.id; return v;
+  }
+
+  // ---------- 음성 ----------
+  const canSpeak = "speechSynthesis" in window;
+  function pickVoice() {
+    const vs = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang || ""));
+    return vs.find((v) => /Samantha|Google US English|Aria|Jenny|Ava|Allison/i.test(v.name)) || vs.find((v) => v.lang === "en-US") || vs[0];
+  }
+  function say(text, rate = 0.9) {
+    if (!canSpeak || !text) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US"; const v = pickVoice(); if (v) u.voice = v; u.rate = rate;
+    speechSynthesis.speak(u);
+  }
+  const chantText = (v) => `${v.base}, ${v.past.replace(" / ", " or ")}, ${v.pp.replace(" / ", " or ")}`;
+
+  // ---------- 공통 조각 ----------
+  const chips = (v) => `<span class="chip g${v.grade}">중${v.grade}</span><span class="chip ${v.irregular ? "irr" : ""}">${v.irregular ? "불규칙" : "규칙"}</span>`;
+  const formsHtml = (v) => `<div class="forms">
+      <div><span class="lab">과거</span><b class="${v.irregular ? "irr" : ""}">${esc(v.past)}</b></div>
+      <div><span class="lab">과거분사</span><b class="${v.irregular ? "irr" : ""}">${esc(v.pp)}</b></div>
+      <div><span class="lab">3인칭 단수</span><b>${esc(v.s3)}</b></div>
+      <div><span class="lab">-ing</span><b>${esc(v.ing)}</b></div></div>`;
+  const exHtml = (v) => `<div class="ex" data-act="say" data-text="${esc(v.example)}">🔊 ${esc(v.example)}</div><div class="ko">${esc(v.translation)}</div>`;
+  const gradesHtml = () => `<div class="grades">
+      <button class="ok" data-act="grade" data-r="ok">○ 맞음<small>1</small></button>
+      <button class="mid" data-act="grade" data-r="mid">△ 애매<small>2</small></button>
+      <button class="no" data-act="grade" data-r="no">✕ 틀림<small>3</small></button></div>`;
+  const empty = () => `<div class="card tip">이 범위에 동사가 없어요. 위의 필터(학년·규칙·범위)를 바꿔 보세요.</div>`;
+
+  // ---------- 상태 ----------
+  let cur = null, flipped = false, quiz = null, checked = null, spin = null, streak = 0, search = "", openId = null;
+  function resetState() { cur = null; flipped = false; quiz = null; checked = null; spin = null; }
+
+  // ---------- 렌더 ----------
+  const KEYS = {
+    card: "Space/Enter 뒤집기 · 1 ○ · 2 △ · 3 ✕",
+    quiz: "1~4 고르기 · Enter 다음",
+    forms: "Enter 확인/다음",
+    cloze: "Enter 확인/다음",
+    spin: "Enter 힌트 · 1 ○ · 2 △ · 3 ✕",
+    list: "동사를 누르면 예문이 열려요",
+  };
+  function render() {
+    $all(".tabs button").forEach((b) => b.classList.toggle("cur", b.dataset.mode === settings.mode));
+    const list = pool();
+    $("#poolCount").textContent = `${list.length}개`;
+    $("#keys").textContent = KEYS[settings.mode] || "";
+    const panel = $("#panel");
+    ({ card: renderCard, quiz: renderQuiz, forms: renderForms, cloze: renderCloze, spin: renderSpin, list: renderList })[settings.mode](panel, list);
+    renderStats();
+  }
+  function renderStats() {
+    if (!verbs.length) return;
+    const mastered = verbs.filter((v) => lvOf(v) >= MASTER_LV).length;
+    const seen = verbs.filter(seenOf).length, d = daily();
+    $("#stMastered").textContent = mastered; $("#stSeen").textContent = seen; $("#stToday").textContent = d.n;
+    $("#barMastered").style.width = (mastered / verbs.length * 100) + "%";
+    $("#barToday").style.width = Math.min(100, d.n / DAILY_GOAL * 100) + "%";
+  }
+
+  // 1) 카드
+  function renderCard(panel, list) {
+    if (!cur) { cur = pick(list); flipped = false; }
+    if (!cur) return (panel.innerHTML = empty());
+    const v = cur, p = prog[v.id] || {}, en = settings.cardFront === "en";
+    panel.innerHTML = `
+      <div class="row between small muted">
+        <span>${chips(v)}#${v.id}</span>
+        <span class="row">
+          <button class="ghost" data-act="front">앞면: ${en ? "영어" : "한국어"}</button>
+          <button class="ghost ${p.bm ? "saved" : ""}" data-act="bm" title="책갈피">${p.bm ? "★" : "☆"}</button>
+        </span>
+      </div>
+      <div class="card flash" data-act="flip">
+        ${flipped
+          ? `<div class="big">${esc(v.base)}</div><div class="meaning">${esc(v.meaning)}</div>${formsHtml(v)}${exHtml(v)}`
+          : `<div class="big ${en ? "" : "ko"}">${esc(en ? v.base : v.meaning)}</div><div class="tip">탭해서 확인</div>`}
+      </div>
+      ${flipped ? gradesHtml() : `<div class="row between mt"><button data-act="say" data-text="${esc(v.base)}">🔊 발음</button><button data-act="skip">건너뛰기 →</button></div>`}`;
+  }
+
+  // 2) 뜻 고르기
+  function makeQuiz(list) {
+    const v = pick(list); if (!v) return null;
+    const dir = settings.quizDir === "mix" ? (Math.random() < 0.5 ? "en" : "ko") : settings.quizDir;
+    const others = verbs.filter((x) => x.id !== v.id && x.meaning !== v.meaning);
+    const same = others.filter((x) => x.grade === v.grade);
+    const d = shuffle(same.length >= 3 ? same : others).slice(0, 3);
+    const choices = shuffle([v, ...d]);
+    return { v, dir, choices, ans: choices.indexOf(v), picked: null };
+  }
+  function renderQuiz(panel, list) {
+    if (!quiz) quiz = makeQuiz(list);
+    if (!quiz) return (panel.innerHTML = empty());
+    const { v, dir, choices, picked, ans } = quiz;
+    const label = (x) => (dir === "en" ? x.meaning : x.base);
+    const done = picked != null;
+    panel.innerHTML = `
+      <div class="row between small muted">
+        <span>${chips(v)}</span>
+        <span class="row">연속 <span class="streak">${streak}</span> <button class="ghost" data-act="dir">방향: ${{ mix: "섞기", en: "영→한", ko: "한→영" }[settings.quizDir]}</button></span>
+      </div>
+      <div class="card" style="text-align:center">
+        <div class="big ${dir === "en" ? "" : "ko"}">${esc(dir === "en" ? v.base : v.meaning)}</div>
+        ${dir === "en" ? `<button class="ghost" data-act="say" data-text="${esc(v.base)}">🔊</button>` : `<div class="tip">알맞은 동사는?</div>`}
+      </div>
+      <div class="opts">${choices.map((c, i) => `<button data-act="pick" data-i="${i}" ${done ? "disabled" : ""}
+          class="${!done ? "" : i === ans ? "right" : i === picked ? "wrong" : ""}"><span class="n">${i + 1}</span>${esc(label(c))}</button>`).join("")}</div>
+      ${done ? `<div class="hint">${formsHtml(v)}${exHtml(v)}</div>
+        <div class="row between mt"><span class="fb ${picked === ans ? "good" : "bad"}">${picked === ans ? "정답! 🎉" : "아쉽다! 정답: " + esc(label(v))}</span><button class="primary" data-act="next">다음 (Enter)</button></div>` : ""}`;
+  }
+
+  // 3) 변화형
+  function renderForms(panel, list) {
+    if (!cur) { cur = pick(list); checked = null; }
+    if (!cur) return (panel.innerHTML = empty());
+    const v = cur, c = checked;
+    const cls = (ok) => (c ? (ok ? "good" : "bad") : "");
+    panel.innerHTML = `
+      <div class="row between small muted"><span>${chips(v)}</span><span class="tip">${settings.kind === "irr" ? "" : "💡 필터에서 '불규칙만'을 고르면 더 알차요"}</span></div>
+      <div class="card">
+        <div class="big">${esc(v.base)} <button class="ghost" data-act="say" data-text="${esc(v.base)}">🔊</button></div>
+        <div class="meaning">${esc(v.meaning)}</div>
+        <div class="inputs">
+          <label>과거형<input type="text" id="inPast" class="${cls(c && c.okPast)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${c ? "disabled" : ""} value="${c ? esc(c.past) : ""}"></label>
+          <label>과거분사<input type="text" id="inPp" class="${cls(c && c.okPp)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${c ? "disabled" : ""} value="${c ? esc(c.pp) : ""}"></label>
+        </div>
+        ${c ? `<div class="hint">
+            <div class="fb ${c.r === "ok" ? "good" : c.r === "mid" ? "" : "bad"}">${c.r === "ok" ? "둘 다 정답! 🎉" : c.r === "mid" ? "하나만 맞았어요" : "다시 외워 봐요"}</div>
+            <div class="big" style="font-size:1.3rem">${esc(v.base)} – <span style="color:var(--warn)">${esc(v.past)}</span> – <span style="color:var(--warn)">${esc(v.pp)}</span></div>
+            <div class="small muted">3인칭 단수 ${esc(v.s3)} · -ing ${esc(v.ing)}</div>${exHtml(v)}</div>` : ""}
+      </div>
+      <div class="row between mt">${c
+        ? `<button data-act="chant">🔊 3박자로 듣기</button><button class="primary" data-act="next">다음 (Enter)</button>`
+        : `<button data-act="skip">모르겠어요 →</button><button class="primary" data-act="check">확인 (Enter)</button>`}</div>`;
+    if (!c) $("#inPast").focus();
+  }
+  function checkForms() {
+    const past = $("#inPast").value, pp = $("#inPp").value;
+    const okPast = matchAlt(cur.past, past), okPp = matchAlt(cur.pp, pp);
+    const r = okPast && okPp ? "ok" : okPast || okPp ? "mid" : "no";
+    checked = { past, pp, okPast, okPp, r };
+    grade(cur, r); render(); say(chantText(cur), 0.8);
+  }
+
+  // 4) 빈칸
+  const clozeMemo = new Map();
+  function clozeOf(v) {
+    if (clozeMemo.has(v.id)) return clozeMemo.get(v.id);
+    const forms = v.base === "be" ? ["am", "are", "is", "was", "were", "been", "being", "be"]
+      : [...new Set([v.base, ...alts(v.past), ...alts(v.pp), v.s3, v.ing])];
+    let res = null;
+    for (const f of forms.sort((a, b) => b.length - a.length)) {
+      const m = new RegExp(`\\b${f}\\b`, "i").exec(v.example);
+      if (m) { res = { form: m[0], idx: m.index }; break; }
+    }
+    clozeMemo.set(v.id, res); return res;
+  }
+  function clozeAnswers(v, c) {
+    const f = c.form.toLowerCase(), a = new Set([f]);
+    if (alts(v.past).includes(f)) alts(v.past).forEach((x) => a.add(x));
+    if (alts(v.pp).includes(f)) alts(v.pp).forEach((x) => a.add(x));
+    return a;
+  }
+  function renderCloze(panel, list) {
+    const L = list.filter(clozeOf);
+    if (!cur) { cur = pick(L); checked = null; }
+    if (!cur) return (panel.innerHTML = empty());
+    const v = cur, c = clozeOf(v), k = checked;
+    const before = v.example.slice(0, c.idx), after = v.example.slice(c.idx + c.form.length);
+    panel.innerHTML = `
+      <div class="row between small muted"><span>${chips(v)}</span><span>힌트: <b style="color:var(--text)">${esc(v.base)}</b> ${esc(v.meaning)}</span></div>
+      <div class="card">
+        <div class="sentence">${esc(before)}<span class="blank ${k ? (k.ok ? "good" : "bad") : ""}">${k ? esc(c.form) : "&nbsp;"}</span>${esc(after)}</div>
+        <div class="ko">${esc(v.translation)}</div>
+        <div class="mt"><input type="text" id="inCloze" class="${k ? (k.ok ? "good" : "bad") : ""}" placeholder="알맞은 형태로 쓰기" autocomplete="off" autocapitalize="off" spellcheck="false" ${k ? "disabled" : ""} value="${k ? esc(k.ans) : ""}"></div>
+        ${k ? `<div class="hint"><div class="fb ${k.ok ? "good" : "bad"}">${k.ok ? "정답! 🎉" : "정답은 " + esc(c.form)}</div>${formsHtml(v)}<div class="ex" data-act="say" data-text="${esc(v.example)}">🔊 다시 듣기</div></div>` : ""}
+      </div>
+      <div class="row between mt">${k
+        ? `<span></span><button class="primary" data-act="next">다음 (Enter)</button>`
+        : `<button data-act="skip">모르겠어요 →</button><button class="primary" data-act="check">확인 (Enter)</button>`}</div>`;
+    if (!k) $("#inCloze").focus();
+  }
+  function checkCloze(giveUp) {
+    const c = clozeOf(cur), ans = giveUp ? "" : $("#inCloze").value;
+    const ok = clozeAnswers(cur, c).has(ans.trim().toLowerCase());
+    checked = { ans, ok };
+    grade(cur, ok ? "ok" : "no"); render(); say(cur.example);
+  }
+
+  // 5) 룰렛
+  const SUBJECTS = [["I", "1s"], ["You", "2"], ["He", "3s"], ["She", "3s"], ["We", "pl"], ["They", "pl"], ["My mom", "3s"], ["My friends", "pl"], ["The dog", "3s"], ["Minho", "3s"]];
+  const TENSES = [["현재", "pres"], ["과거", "past"], ["현재진행", "prog"], ["현재완료", "perf"], ["미래", "fut"]];
+  function phrase(s, t, v) {
+    const be = { "1s": "am", "2": "are", "3s": "is", pl: "are" }[s[1]], have = s[1] === "3s" ? "has" : "have";
+    switch (t[1]) {
+      case "pres": return s[1] === "3s" ? v.s3 : v.base;
+      case "past": return v.past;
+      case "prog": return `${be} ${v.ing}`;
+      case "perf": return `${have} ${v.pp}`;
+      default: return `will ${v.base}`;
+    }
+  }
+  const spinSentence = () => spin ? `${spin.s[0]} ${phrase(spin.s, spin.t, spin.v)}` : "";
+  function renderSpin(panel, list) {
+    const L = list.filter((v) => v.base !== "be");
+    if (!spin) { const v = pick(L); if (!v) return (panel.innerHTML = empty()); spin = { v, s: rnd(SUBJECTS), t: rnd(TENSES), revealed: false }; }
+    const { v, s, t, revealed } = spin;
+    panel.innerHTML = `
+      <div class="tip">🎲 뽑힌 조합으로 문장을 <b>소리 내어</b> 만들어 보세요. 힌트와 비교해 스스로 채점합니다.</div>
+      <div class="slots mt">
+        <div class="slot"><span class="lab">주어</span><b>${esc(s[0])}</b></div>
+        <div class="slot"><span class="lab">시제</span><b>${esc(t[0])}</b></div>
+        <div class="slot"><span class="lab">동사</span><b>${esc(v.base)}</b><span class="small muted">${esc(v.meaning)}</span></div>
+      </div>
+      <div class="row between mt"><button data-act="spin">🎲 다시 돌리기</button>${revealed ? "" : `<button class="primary" data-act="reveal">힌트 보기 (Enter)</button>`}</div>
+      ${revealed ? `<div class="hint">
+          <div class="ex" data-act="say" data-text="${esc(spinSentence())}">🔊 <b>${esc(spinSentence())}</b> …</div>
+          <div class="small muted">${esc(s[0])} + ${esc(t[0])} → ${esc(phrase(s, t, v))}</div>
+          ${formsHtml(v)}<div class="small muted">사전 예문: ${esc(v.example)} (${esc(v.translation)})</div></div>${gradesHtml()}` : ""}`;
+  }
+  function doSpin() {
+    const L = pool().filter((v) => v.base !== "be");
+    if (!L.length) { spin = null; return render(); }
+    const final = { v: pick(L), s: rnd(SUBJECTS), t: rnd(TENSES), revealed: false };
+    const els = $all(".slot b");
+    if (els.length < 3) { spin = final; return render(); }
+    let n = 0;
+    const iv = setInterval(() => {
+      els[0].textContent = rnd(SUBJECTS)[0]; els[1].textContent = rnd(TENSES)[0]; els[2].textContent = rnd(L).base;
+      if (++n >= 9) { clearInterval(iv); spin = final; render(); }
+    }, 70);
+  }
+
+  // 6) 목록
+  function rowHtml(v) {
+    const p = prog[v.id] || {}, lv = lvOf(v);
+    return `<div class="vrow" data-act="row" data-id="${v.id}">
+      <div class="v">${esc(v.base)}${v.irregular ? `<span class="f">${esc(v.past)} · ${esc(v.pp)}</span>` : ""}</div>
+      <div class="m">${esc(v.meaning)}</div>
+      <div class="small muted">${chips(v)}<span class="dots">${"●".repeat(lv)}${"○".repeat(5 - lv)}</span></div>
+      <div class="acts">
+        <button class="ghost ${p.bm ? "saved" : ""}" data-act="bm" data-id="${v.id}">${p.bm ? "★" : "☆"}</button>
+        <button class="ghost" data-act="say" data-text="${esc(v.example)}">🔊</button>
+      </div>
+      ${openId === v.id ? `<div class="exr">${esc(v.example)}<br>${esc(v.translation)}<br><span class="muted">3인칭 ${esc(v.s3)} · -ing ${esc(v.ing)} · ○${p.ok || 0} ✕${p.ng || 0}</span></div>` : ""}
+    </div>`;
+  }
+  function listRows(list) {
+    const q = search.trim().toLowerCase();
+    return q ? list.filter((v) => [v.base, v.meaning, v.past, v.pp].some((x) => x.toLowerCase().includes(q))) : list;
+  }
+  function renderList(panel, list) {
+    const L = listRows(list);
+    panel.innerHTML = `
+      <div class="row"><input type="text" id="inSearch" placeholder="동사 / 뜻 검색" value="${esc(search)}" style="flex:1" autocomplete="off"><span class="small muted" id="listCount">${L.length}개</span></div>
+      <div class="stack mt" id="rows">${L.map(rowHtml).join("")}</div>
+      <div class="row between" style="margin-top:1.2rem"><span class="tip">● 레벨 3 이상이면 '외운 동사'로 셉니다</span><button class="ghost" data-act="reset">진행 초기화</button></div>`;
+    $("#inSearch").addEventListener("input", (e) => { search = e.target.value; renderListRows(); });
+  }
+  function renderListRows() {
+    const rows = $("#rows"); if (!rows) return render();
+    const L = listRows(pool());
+    rows.innerHTML = L.map(rowHtml).join(""); $("#listCount").textContent = `${L.length}개`;
+  }
+
+  // ---------- 동작 ----------
+  function act(name, d = {}) {
+    switch (name) {
+      case "say": say(d.text); break;
+      case "chant": if (cur) say(chantText(cur), 0.8); break;
+      case "flip": if (settings.mode !== "card" || !cur) return; flipped = !flipped; render(); if (flipped) say(cur.base); break;
+      case "front": settings.cardFront = settings.cardFront === "en" ? "ko" : "en"; saveSet(); flipped = false; render(); break;
+      case "bm": { const id = d.id ? +d.id : cur && cur.id; if (!id) return; const p = P(id); p.bm = !p.bm; store.set(LS.prog, prog); settings.mode === "list" ? renderListRows() : render(); break; }
+      case "skip":
+        if (settings.mode === "forms") { checked = { past: "", pp: "", okPast: false, okPp: false, r: "no" }; grade(cur, "no"); render(); say(chantText(cur), 0.8); }
+        else if (settings.mode === "cloze") checkCloze(true);
+        else { cur = null; flipped = false; render(); }
+        break;
+      case "grade": {
+        const v = settings.mode === "spin" ? spin && spin.v : cur; if (!v) return;
+        grade(v, d.r); cur = null; flipped = false;
+        if (settings.mode === "spin") { spin = null; doSpin(); } else render();
+        break;
+      }
+      case "dir": settings.quizDir = { mix: "en", en: "ko", ko: "mix" }[settings.quizDir]; saveSet(); quiz = null; render(); break;
+      case "pick": {
+        if (!quiz || quiz.picked != null) return;
+        const i = +d.i; if (!(i >= 0 && i < quiz.choices.length)) return;
+        quiz.picked = i; const ok = i === quiz.ans; streak = ok ? streak + 1 : 0;
+        grade(quiz.v, ok ? "ok" : "no"); render(); say(quiz.v.example);
+        break;
+      }
+      case "next": quiz = null; cur = null; checked = null; render(); break;
+      case "check": if (!cur || checked) return; settings.mode === "forms" ? checkForms() : settings.mode === "cloze" ? checkCloze(false) : null; break;
+      case "spin": doSpin(); break;
+      case "reveal": if (spin && !spin.revealed) { spin.revealed = true; render(); say(spinSentence()); } break;
+      case "row": openId = openId === +d.id ? null : +d.id; renderListRows(); break;
+      case "reset":
+        if (confirm("학습 진행(레벨·책갈피·오늘 개수)을 모두 지울까요?")) { prog = {}; store.set(LS.prog, prog); localStorage.removeItem(LS.daily); streak = 0; resetState(); render(); }
+        break;
+    }
+  }
+  $("#panel").addEventListener("click", (e) => {
+    const el = e.target.closest("[data-act]"); if (!el) return;
+    act(el.dataset.act, el.dataset);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = (e.target.tagName || "").toLowerCase(), typing = tag === "input" || tag === "textarea" || tag === "select";
+    if (e.key === "Enter") {
+      if (tag === "select" || tag === "button" || tag === "a") return;
+      if (settings.mode === "forms" || settings.mode === "cloze") { e.preventDefault(); act(checked ? "next" : "check"); }
+      else if (settings.mode === "quiz") { if (quiz && quiz.picked != null) act("next"); }
+      else if (settings.mode === "card") act("flip");
+      else if (settings.mode === "spin") act("reveal");
+      return;
+    }
+    if (typing) return;
+    if (e.key === " " && settings.mode === "card") { e.preventDefault(); act("flip"); }
+    if (/^[1-4]$/.test(e.key)) {
+      const n = +e.key;
+      if (settings.mode === "quiz") act("pick", { i: n - 1 });
+      else if (n <= 3 && ((settings.mode === "card" && flipped) || (settings.mode === "spin" && spin && spin.revealed))) act("grade", { r: ["ok", "mid", "no"][n - 1] });
+    }
+  });
+
+  // ---------- 컨트롤 ----------
+  function initControls() {
+    $("#fGrade").value = String(settings.grade); $("#fKind").value = settings.kind; $("#fPool").value = settings.pool;
+    $("#fGrade").addEventListener("change", (e) => { settings.grade = +e.target.value; saveSet(); resetState(); render(); });
+    $("#fKind").addEventListener("change", (e) => { settings.kind = e.target.value; saveSet(); resetState(); render(); });
+    $("#fPool").addEventListener("change", (e) => { settings.pool = e.target.value; saveSet(); resetState(); render(); });
+    $all(".tabs button").forEach((b) => b.addEventListener("click", () => { settings.mode = b.dataset.mode; saveSet(); resetState(); render(); }));
+    if (canSpeak) speechSynthesis.onvoiceschanged = () => {};
+  }
+  (async function boot() {
+    try {
+      const res = await fetch(DATA_URL); if (!res.ok) throw new Error(res.status);
+      verbs = await res.json();
+    } catch {
+      $("#panel").innerHTML = `<p class="err">${DATA_URL} 를 불러오지 못했어요. 다른 페이지와 같은 주소(서버)로 열어 주세요.</p>`;
+      return;
+    }
+    $("#total").textContent = verbs.length;
+    if (!["card", "quiz", "forms", "cloze", "spin", "list"].includes(settings.mode)) settings.mode = "card";
+    initControls(); render();
+  })();
+</script>
+</body>
+</html>
