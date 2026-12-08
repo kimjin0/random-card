@@ -102,6 +102,13 @@
     .dots { font-size: .6rem; letter-spacing: 1px; color: var(--accent); vertical-align: middle; }
     .vrow .exr { grid-column: 1 / -1; font-size: .9rem; color: var(--muted); border-top: 1px dashed var(--border); margin-top: .3rem; padding-top: .3rem; }
     .keys { font-size: .78rem; color: var(--muted); margin-top: .6rem; }
+
+    .sync { margin: -.3rem 0 .8rem; font-size: .82rem; }
+    .sync summary { cursor: pointer; color: var(--muted); list-style: none; display: inline-block; }
+    .sync summary::-webkit-details-marker { display: none; }
+    .sync[open] summary { color: var(--text); }
+    .sync .body { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: .7rem .8rem; margin-top: .4rem; }
+    .sync input[type="text"] { font-size: .9rem; }
   </style>
 </head>
 <body>
@@ -118,6 +125,13 @@
       <div class="stat">외운 동사 <b id="stMastered">0</b> · 본 동사 <b id="stSeen">0</b><div class="progress"><span id="barMastered"></span></div></div>
       <div class="stat">오늘 <b id="stToday">0</b> / 20<div class="progress today"><span id="barToday"></span></div></div>
     </div>
+    <details class="sync">
+      <summary><span id="syncStat">☁ 동기화 꺼짐</span> · 설정</summary>
+      <div class="body">
+        <div class="row"><input type="text" id="syncCode" placeholder="동기화 코드 (기기마다 동일하게 입력)" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button id="saveSync">저장</button></div>
+        <p class="tip" style="margin:.5rem 0 0">같은 코드를 넣은 기기끼리 레벨·책갈피·오늘 개수가 이어집니다. 랜덤 카드 설정에서 이미 넣은 코드와 같은 값이라 거기서 넣었다면 자동으로 켜집니다.</p>
+      </div>
+    </details>
 
     <div class="filters">
       <select id="fGrade"><option value="0">전체 학년</option><option value="1">중1 기초</option><option value="2">중2 발전</option><option value="3">중3 심화</option></select>
@@ -139,9 +153,12 @@
     <p class="keys" id="keys"></p>
   </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
   const DATA_URL = "data/middle-verbs.json";
-  const LS = { prog: "middle-verbs-progress", daily: "middle-verbs-daily", set: "middle-verbs-settings" };
+  const LS = { prog: "middle-verbs-progress", daily: "middle-verbs-daily", set: "middle-verbs-settings", reset: "middle-verbs-reset" };
   const DAY = 86400000, INTERVALS = [0, 1, 3, 7, 14, 30], DAILY_GOAL = 20, MASTER_LV = 3;
   const $ = (s, el = document) => el.querySelector(s);
   const $all = (s, el = document) => [...el.querySelectorAll(s)];
@@ -157,6 +174,7 @@
 
   let verbs = [];
   let prog = store.get(LS.prog, {});
+  for (const p of Object.values(prog)) if (p.ts == null) p.ts = p.last || 0; // 동기화 전 기록
   let settings = Object.assign({ grade: 0, kind: "all", pool: "all", mode: "card", cardFront: "en", quizDir: "mix" }, store.get(LS.set, {}));
   const saveSet = () => store.set(LS.set, settings);
 
@@ -166,14 +184,14 @@
   const seenOf = (v) => !!(prog[v.id] && prog[v.id].seen);
   function grade(v, r) {
     const p = P(v.id), now = Date.now();
-    p.seen++; p.last = now;
+    p.seen++; p.ts = now;
     if (r === "ok") { p.lv = Math.min(p.lv + 1, 5); p.ok++; p.wrong = false; }
     else if (r === "no") { p.lv = 0; p.ng++; p.wrong = true; }
     const days = r === "ok" ? INTERVALS[p.lv] : r === "mid" ? Math.max(1, INTERVALS[p.lv] / 2) : 0;
     p.due = now + days * DAY;
     store.set(LS.prog, prog);
-    const d = daily(); d.n++; store.set(LS.daily, d);
-    renderStats();
+    const d = daily(); d.n++; d.ts = now; store.set(LS.daily, d);
+    renderStats(); scheduleSync();
   }
   function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
   function daily() { const d = store.get(LS.daily, {}); return d.date === today() ? d : { date: today(), n: 0 }; }
@@ -479,7 +497,7 @@
       case "chant": if (cur) say(chantText(cur), 0.8); break;
       case "flip": if (settings.mode !== "card" || !cur) return; flipped = !flipped; render(); if (flipped) say(cur.base); break;
       case "front": settings.cardFront = settings.cardFront === "en" ? "ko" : "en"; saveSet(); flipped = false; render(); break;
-      case "bm": { const id = d.id ? +d.id : cur && cur.id; if (!id) return; const p = P(id); p.bm = !p.bm; store.set(LS.prog, prog); settings.mode === "list" ? renderListRows() : render(); break; }
+      case "bm": { const id = d.id ? +d.id : cur && cur.id; if (!id) return; const p = P(id); p.bm = !p.bm; p.ts = Date.now(); store.set(LS.prog, prog); scheduleSync(); settings.mode === "list" ? renderListRows() : render(); break; }
       case "skip":
         if (settings.mode === "forms") { checked = { past: "", pp: "", okPast: false, okPp: false, r: "no" }; grade(cur, "no"); render(); say(chantText(cur), 0.8); }
         else if (settings.mode === "cloze") checkCloze(true);
@@ -505,7 +523,10 @@
       case "reveal": if (spin && !spin.revealed) { spin.revealed = true; render(); say(spinSentence()); } break;
       case "row": openId = openId === +d.id ? null : +d.id; renderListRows(); break;
       case "reset":
-        if (confirm("학습 진행(레벨·책갈피·오늘 개수)을 모두 지울까요?")) { prog = {}; store.set(LS.prog, prog); localStorage.removeItem(LS.daily); streak = 0; resetState(); render(); }
+        if (confirm("학습 진행(레벨·책갈피·오늘 개수)을 모두 지울까요?" + (getSyncCode() ? " 같은 코드를 쓰는 다른 기기에서도 지워집니다." : ""))) {
+          prog = {}; store.set(LS.prog, prog); localStorage.removeItem(LS.daily); store.set(LS.reset, Date.now());
+          streak = 0; resetState(); render(); scheduleSync();
+        }
         break;
     }
   }
@@ -517,7 +538,7 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = (e.target.tagName || "").toLowerCase(), typing = tag === "input" || tag === "textarea" || tag === "select";
     if (e.key === "Enter") {
-      if (tag === "select" || tag === "button" || tag === "a") return;
+      if (tag === "select" || tag === "button" || tag === "a" || e.target.id === "syncCode") return;
       if (settings.mode === "forms" || settings.mode === "cloze") { e.preventDefault(); act(checked ? "next" : "check"); }
       else if (settings.mode === "quiz") { if (quiz && quiz.picked != null) act("next"); }
       else if (settings.mode === "card") act("flip");
@@ -533,6 +554,101 @@
     }
   });
 
+  // ---------- 동기화 (Firestore: wrongCardsSync/{코드}.verbs) ----------
+  // 다른 페이지와 같은 동기화 코드(english-card-sync-code)를 쓴다.
+  // progress 는 동사별로 ts 가 큰 쪽, daily 는 같은 날이면 큰 수, resetAt 이후 기록만 남긴다.
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyABrVfFnmV9ygf3AUAJmEnoRoeEkrOcd0U",
+    authDomain: "random-card-8ee6e.firebaseapp.com",
+    projectId: "random-card-8ee6e",
+    storageBucket: "random-card-8ee6e.firebasestorage.app",
+    messagingSenderId: "703954283174",
+    appId: "1:703954283174:web:c23782aad7cecbf0616267",
+  };
+  const SYNC_CODE_KEY = "english-card-sync-code", SYNC_FIELD = "verbs";
+  const SYNC_TEXT = { off: "☁ 동기화 꺼짐", busy: "☁ 동기화 중…", ok: "☁ 동기화됨", error: "☁ 연결 안 됨 · 이 기기에 저장 중", noLib: "☁ 오프라인 · 이 기기에 저장 중" };
+  const sync = { db: null, ready: null, running: null, again: false, timer: null, status: "off" };
+  function getSyncCode() { try { return (localStorage.getItem(SYNC_CODE_KEY) || "").trim(); } catch { return ""; } }
+  function setSyncCode(code) {
+    try { const v = String(code || "").trim(); if (v) localStorage.setItem(SYNC_CODE_KEY, v); else localStorage.removeItem(SYNC_CODE_KEY); } catch {}
+  }
+  function setSyncStatus(st) { sync.status = st; const el = $("#syncStat"); if (el) el.textContent = SYNC_TEXT[st]; }
+  function signIn() {
+    if (!sync.ready) {
+      try {
+        const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
+        sync.db = firebase.firestore(app);
+        sync.ready = firebase.auth(app).signInAnonymously().then(() => true).catch((e) => { console.warn("동기화 로그인 실패:", e); sync.ready = null; return false; });
+      } catch (e) { console.warn("Firebase 초기화 실패:", e); return Promise.resolve(false); }
+    }
+    return sync.ready;
+  }
+  const canon = (v) => Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v;
+  const same = (x, y) => JSON.stringify(canon(x)) === JSON.stringify(canon(y));
+  function localSnap() { return { progress: prog, daily: store.get(LS.daily, null), resetAt: store.get(LS.reset, 0) }; }
+  function fromRemote(r) {
+    if (!r) return { progress: {}, daily: null, resetAt: 0 };
+    let progress = {}; try { progress = r.progress ? JSON.parse(r.progress) : {}; } catch {}
+    return { progress, daily: r.daily || null, resetAt: r.resetAt || 0 };
+  }
+  const toRemote = (s) => ({ progress: JSON.stringify(canon(s.progress)), daily: s.daily, resetAt: s.resetAt });
+  function mergeSnap(a, b) {
+    const resetAt = Math.max(a.resetAt || 0, b.resetAt || 0);
+    const alive = (x) => x && !(resetAt && (x.ts || 0) <= resetAt);
+    const progress = {};
+    for (const src of [a.progress, b.progress]) for (const [id, r] of Object.entries(src || {})) {
+      if (!alive(r)) continue;
+      const l = progress[id]; if (!l || (r.ts || 0) > (l.ts || 0)) progress[id] = r;
+    }
+    const da = alive(a.daily) ? a.daily : null, db = alive(b.daily) ? b.daily : null;
+    const daily = !da ? db : !db ? da
+      : da.date === db.date ? { date: da.date, n: Math.max(da.n || 0, db.n || 0), ts: Math.max(da.ts || 0, db.ts || 0) }
+      : da.date > db.date ? da : db;
+    return { progress, daily, resetAt };
+  }
+  function syncNow() {
+    if (sync.running) { sync.again = true; return sync.running; }
+    sync.running = (async () => {
+      let changed = false;
+      do { sync.again = false; changed = (await syncOnce()) || changed; } while (sync.again);
+      sync.running = null; return changed;
+    })();
+    return sync.running;
+  }
+  async function syncOnce() {
+    if (!getSyncCode()) { setSyncStatus("off"); return false; }
+    if (!window.firebase) { setSyncStatus("noLib"); return false; }
+    setSyncStatus("busy");
+    try {
+      if (!(await signIn())) { setSyncStatus("error"); return false; }
+      const ref = sync.db.collection("wrongCardsSync").doc(getSyncCode());
+      const snap = await ref.get();
+      const remote = fromRemote(snap.exists ? (snap.data() || {})[SYNC_FIELD] : null);
+      const local = localSnap();
+      const merged = mergeSnap(local, remote);
+      const changed = !same(merged, local);
+      if (changed) {
+        prog = merged.progress; store.set(LS.prog, prog);
+        if (merged.daily) store.set(LS.daily, merged.daily); else localStorage.removeItem(LS.daily);
+        store.set(LS.reset, merged.resetAt);
+      }
+      if (!same(merged, remote)) await ref.set({ [SYNC_FIELD]: toRemote(merged) }, { merge: true });
+      setSyncStatus("ok");
+      return changed;
+    } catch (e) { console.warn("동기화 실패:", e); setSyncStatus("error"); return false; }
+  }
+  // 다른 기기 기록이 들어오면 화면을 새로 그린다. 입력 중이면 숫자만 갱신한다.
+  function applySync(changed) {
+    if (!changed) return;
+    const t = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+    t === "input" || t === "textarea" ? renderStats() : render();
+  }
+  function scheduleSync() { clearTimeout(sync.timer); sync.timer = setTimeout(() => syncNow().then(applySync), 800); }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") syncNow(); else syncNow().then(applySync);
+  });
+  window.addEventListener("online", () => syncNow().then(applySync));
+
   // ---------- 컨트롤 ----------
   function initControls() {
     $("#fGrade").value = String(settings.grade); $("#fKind").value = settings.kind; $("#fPool").value = settings.pool;
@@ -541,6 +657,9 @@
     $("#fPool").addEventListener("change", (e) => { settings.pool = e.target.value; saveSet(); resetState(); render(); });
     $all(".tabs button").forEach((b) => b.addEventListener("click", () => { settings.mode = b.dataset.mode; saveSet(); resetState(); render(); }));
     if (canSpeak) speechSynthesis.onvoiceschanged = () => {};
+    $("#syncCode").value = getSyncCode();
+    $("#saveSync").addEventListener("click", () => { setSyncCode($("#syncCode").value); syncNow().then(applySync); });
+    $("#syncCode").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#saveSync").click(); } });
   }
   (async function boot() {
     try {
@@ -553,6 +672,7 @@
     $("#total").textContent = verbs.length;
     if (!["card", "quiz", "forms", "cloze", "spin", "list"].includes(settings.mode)) settings.mode = "card";
     initControls(); render();
+    syncNow().then(applySync);
   })();
 </script>
 </body>
