@@ -363,9 +363,46 @@
   /* ───────── OpenAI ───────── */
   const LS_OPENAI_KEY = "english-card-gemini-key"; // index.html 설정과 같은 키
   const getKey = () => { try { return (localStorage.getItem(LS_OPENAI_KEY) || "").trim(); } catch { return ""; } };
+
+  /* OpenAI 모델 자동 선택: 기본 모델이 404(없음·권한 없음)이면 이 키로 쓸 수 있는 mini 모델을 찾아
+     기기에 저장(english-card-openai-model, 모든 페이지 공유)하고 한 번 더 요청한다. */
+  const LS_OPENAI_MODEL = "english-card-openai-model";
+  async function pickOpenAIModel(key) {
+    try {
+      const r = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${key}` } });
+      if (!r.ok) return "";
+      const ids = ((await r.json()).data || []).map((m) => m.id);
+      const prefs = [/^gpt-[\d.]+-mini$/, /^gpt-[\d.]+-mini-\d{4}-\d{2}-\d{2}$/, /^gpt-4o-mini$/, /^o\d-mini$/];
+      for (const p of prefs) {
+        const hit = ids.filter((id) => p.test(id)).sort().reverse()[0];
+        if (hit) return hit;
+      }
+    } catch {}
+    return "";
+  }
+  async function openaiFetch(url, opts) {
+    const body = JSON.parse(opts.body);
+    try { const saved = localStorage.getItem(LS_OPENAI_MODEL); if (saved) body.model = saved; } catch {}
+    const send = () => fetch(url, { ...opts, body: JSON.stringify(body) });
+    let res = await send();
+    if (res.status === 404) {
+      const key = String(opts.headers.Authorization || "").replace(/^Bearer\s+/, "");
+      const m = await pickOpenAIModel(key);
+      if (!m || m === body.model) return res;
+      try { localStorage.setItem(LS_OPENAI_MODEL, m); } catch {}
+      body.model = m;
+      res = await send();
+    }
+    // 바뀐 모델이 reasoning_effort 값을 지원하지 않으면 빼고 다시 요청
+    if (res.status === 400 && body.reasoning_effort) {
+      const msg = await res.clone().text().catch(() => "");
+      if (/reasoning/i.test(msg)) { delete body.reasoning_effort; res = await send(); }
+    }
+    return res;
+  }
   async function ai(prompt, maxTokens = 1200) {
     if (!getKey()) throw new Error("NO_KEY");
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    const res = await openaiFetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${getKey()}` },
       body: JSON.stringify({
@@ -376,12 +413,16 @@
         max_completion_tokens: maxTokens,
       }),
     });
-    if (!res.ok) throw new Error(`AI 오류 ${res.status}`);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      if (res.status === 401) throw new Error("BAD_KEY");
+      throw new Error(`AI 오류 ${res.status}: ${err?.error?.message || ""}`);
+    }
     const data = await res.json();
     return JSON.parse(data?.choices?.[0]?.message?.content || "{}");
   }
-  function keyForm(box, retry) {
-    box.innerHTML = `<div class="keybox small">OpenAI API 키가 없어요. 랜덤 카드 설정에서 넣거나 여기에 넣고 Enter:
+  function keyForm(box, retry, bad) {
+    box.innerHTML = `<div class="keybox small">${bad ? "OpenAI API 키가 올바르지 않아요(401). 새 키를" : "OpenAI API 키가 없어요. 랜덤 카드 설정에서 넣거나"} 여기에 넣고 Enter:
       <input type="password" placeholder="sk-..." /></div>`;
     const input = box.querySelector("input");
     input.onkeydown = (e) => {
@@ -393,7 +434,7 @@
   async function withAI(box, fn, retry) {
     box.innerHTML = `<div class="loading">AI가 정리하는 중…</div>`;
     try { await fn(); }
-    catch (e) { if (e.message === "NO_KEY") keyForm(box, retry); else box.innerHTML = `<div class="err">${esc(e.message)} · 잠시 후 다시 눌러 주세요.</div>`; }
+    catch (e) { if (e.message === "NO_KEY" || e.message === "BAD_KEY") keyForm(box, retry, e.message === "BAD_KEY"); else box.innerHTML = `<div class="err">${esc(e.message)} · 잠시 후 다시 눌러 주세요.</div>`; }
   }
   // 문장 분석(구조·직독직해·표현)은 문장마다 한 번만 요청하고 이 기기에 저장
   async function analyze(s) {

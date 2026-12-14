@@ -1702,7 +1702,7 @@
 
 JSON만 출력: [{"expression":"영어 표현","meaning":"한국어 뜻"}]`;
 
-        const res = await fetch(GROQ_API_URL, {
+        const res = await openaiFetch(GROQ_API_URL, {
           method: "POST",
           signal,
           headers: {
@@ -2240,7 +2240,7 @@ JSON만 출력: [{"expression":"영어 표현","meaning":"한국어 뜻"}]`;
       async function translateEnToKoAi(text, signal) {
         const apiKey = getGeminiApiKey();
         if (!apiKey) throw new Error("OpenAI API 키가 없습니다.");
-        const res = await fetch(GROQ_API_URL, {
+        const res = await openaiFetch(GROQ_API_URL, {
           method: "POST",
           signal,
           headers: {
@@ -2294,6 +2294,43 @@ JSON만 출력: [{"expression":"영어 표현","meaning":"한국어 뜻"}]`;
         throw new Error("번역 서버에 연결하지 못했습니다. 네트워크 상태를 확인한 뒤 잠시 후 다시 시도해 주세요.");
       }
 
+
+  /* OpenAI 모델 자동 선택: 기본 모델이 404(없음·권한 없음)이면 이 키로 쓸 수 있는 mini 모델을 찾아
+     기기에 저장(english-card-openai-model, 모든 페이지 공유)하고 한 번 더 요청한다. */
+  const LS_OPENAI_MODEL = "english-card-openai-model";
+  async function pickOpenAIModel(key) {
+    try {
+      const r = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${key}` } });
+      if (!r.ok) return "";
+      const ids = ((await r.json()).data || []).map((m) => m.id);
+      const prefs = [/^gpt-[\d.]+-mini$/, /^gpt-[\d.]+-mini-\d{4}-\d{2}-\d{2}$/, /^gpt-4o-mini$/, /^o\d-mini$/];
+      for (const p of prefs) {
+        const hit = ids.filter((id) => p.test(id)).sort().reverse()[0];
+        if (hit) return hit;
+      }
+    } catch {}
+    return "";
+  }
+  async function openaiFetch(url, opts) {
+    const body = JSON.parse(opts.body);
+    try { const saved = localStorage.getItem(LS_OPENAI_MODEL); if (saved) body.model = saved; } catch {}
+    const send = () => fetch(url, { ...opts, body: JSON.stringify(body) });
+    let res = await send();
+    if (res.status === 404) {
+      const key = String(opts.headers.Authorization || "").replace(/^Bearer\s+/, "");
+      const m = await pickOpenAIModel(key);
+      if (!m || m === body.model) return res;
+      try { localStorage.setItem(LS_OPENAI_MODEL, m); } catch {}
+      body.model = m;
+      res = await send();
+    }
+    // 바뀐 모델이 reasoning_effort 값을 지원하지 않으면 빼고 다시 요청
+    if (res.status === 400 && body.reasoning_effort) {
+      const msg = await res.clone().text().catch(() => "");
+      if (/reasoning/i.test(msg)) { delete body.reasoning_effort; res = await send(); }
+    }
+    return res;
+  }
       function getGeminiApiKey() {
         try { return localStorage.getItem(LS_GEMINI_KEY) || ""; } catch { return ""; }
       }
@@ -2330,7 +2367,7 @@ JSON만 출력: [{"expression":"영어 표현","meaning":"한국어 뜻"}]`;
 
 JSON만 출력: [{"korean":"...","english":"..."},{"korean":"...","english":"..."},{"korean":"...","english":"..."}]`;
 
-        const res = await fetch(GROQ_API_URL, {
+        const res = await openaiFetch(GROQ_API_URL, {
           method: "POST",
           signal,
           headers: {
@@ -2378,7 +2415,7 @@ JSON만 출력: [{"korean":"...","english":"..."},{"korean":"...","english":"...
 
 JSON만 출력: [{"korean":"...","english":"..."},{"korean":"...","english":"..."},{"korean":"...","english":"..."}]`;
 
-        const res = await fetch(GROQ_API_URL, {
+        const res = await openaiFetch(GROQ_API_URL, {
           method: "POST",
           signal,
           headers: {
@@ -2422,7 +2459,7 @@ JSON만 출력: [{"korean":"...","english":"..."},{"korean":"...","english":"...
       async function fetchWordRoleInContext(word, sentence, signal) {
         const apiKey = getGeminiApiKey();
         if (!apiKey || !sentence) return null;
-        const res = await fetch(GROQ_API_URL, {
+        const res = await openaiFetch(GROQ_API_URL, {
           method: "POST",
           signal,
           headers: {
@@ -3793,7 +3830,7 @@ ${isModal ? modalExample : isTense ? tenseExample : ""}
 JSON만 출력:
 {"base_en":"${isTense ? "상태 어구와 동사구를 ' / '로 이은 요약" : "기본 문장"}","base_ko":"${isTense ? "그 요약의 한국어 뜻" : "기본 문장의 한국어 뜻"}","drills":[{"tag":"${isTense ? "현재" : "기본"}","ko":"한국어 상황","en":"영어 문장"} 형식으로 ${isModal ? 12 : 15}개]}`;
 
-        const res = await fetch(GROQ_API_URL, {
+        const res = await openaiFetch(GROQ_API_URL, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
