@@ -140,7 +140,7 @@
         <option value="1.2">1.2x</option>
       </select>
       <label class="chk cards-only"><input type="checkbox" id="showAll" /> 해석 모두 보기</label>
-      <label class="chk"><input type="checkbox" id="autoSpeak" checked /> 탭하면 소리</label>
+      <label class="chk"><input type="checkbox" id="autoSpeak" /> 탭하면 소리</label>
       <button id="goMark" title="책갈피 위치로 이동" disabled>🔖 책갈피로</button>
       <label class="chk">🐢
         <select id="slowRate" title="거북이 버튼 속도">
@@ -343,10 +343,10 @@
     let selSeq = 0;
     let currentPart = "";
 
-    // 탭할 때 자동 발음 on/off (기기에 기억)
-    const LS_AUTO_SPEAK = "speack-auto-speak";
+    // 탭할 때 자동 발음 on/off (기본 꺼짐, 기기에 기억)
+    const LS_AUTO_SPEAK = "speack-auto-speak-v2";
     const autoSpeakEl = document.getElementById("autoSpeak");
-    try { autoSpeakEl.checked = localStorage.getItem(LS_AUTO_SPEAK) !== "off"; } catch {}
+    try { autoSpeakEl.checked = localStorage.getItem(LS_AUTO_SPEAK) === "on"; } catch {}
     autoSpeakEl.onchange = () => {
       try { localStorage.setItem(LS_AUTO_SPEAK, autoSpeakEl.checked ? "on" : "off"); } catch {}
       if (!autoSpeakEl.checked) speechSynthesis.cancel();
